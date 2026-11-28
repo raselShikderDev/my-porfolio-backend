@@ -61,17 +61,27 @@ const getWorkExp = asyncFunc(
   },
 );
 
-// get all WorkExp
+// get all WorkExp with pagination
 const getAllWorkExp = asyncFunc(
   async (req: Request, res: Response, next: NextFunction) => {
-    const workExp = await workExpServices.getAllWorkExp();
+    const { page = 1, limit = 10, search } = req.query;
+
+    const workExp = await workExpServices.getAllWorkExp({
+      page: Number(page),
+      limit: Number(limit),
+      search: search as string,
+    });
+
     sendResonse(res, {
       success: true,
       statusCode: StatusCodes.OK,
-      message: 'Works experinces successfully retrived',
+      message: 'Works experinces successfully retrieved',
       data: workExp.data,
       meta: {
-        total: workExp.total,
+        page: workExp.meta.page,
+        limit: workExp.meta.limit,
+        total: workExp.meta.total,
+        totalPage: workExp.meta.totalPage,
       },
     });
   },

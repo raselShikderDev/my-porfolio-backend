@@ -3,7 +3,8 @@ import authCheck from '../../middlewares/authCheck';
 import { Role } from '../users/user.interface';
 import { workExpController } from './workExp.controller';
 import { requestValidator } from '../../middlewares/requestValidator';
-import {  WorkExperienceCreateSchema, WorkExperienceUpdateSchema } from './workExp.schema';
+import { WorkExperienceCreateSchema, WorkExperienceUpdateSchema } from './workExp.schema';
+import { workExpQuerySchema } from './workExpQuery.schema';
 
 const router = Router();
 
@@ -15,7 +16,6 @@ router.post(
   workExpController.createWorkExp,
 );
 
-
 // edit a Work Experince
 router.patch(
   '/edit/:id',
@@ -25,12 +25,15 @@ router.patch(
 );
 
 // get all Work Experince
-router.get('/all', workExpController.getAllWorkExp);
+router.get(
+  '/all',
+  requestValidator(workExpQuerySchema),
+  workExpController.getAllWorkExp
+);
 
 // get a Work Experince
 router.get(
   '/:id',
-  authCheck(...Object.values(Role)),
   workExpController.getWorkExp,
 );
 

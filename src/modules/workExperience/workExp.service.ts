@@ -33,20 +33,54 @@ const getWorkExp = async (id: number) => {
   return WorkExp;
 };
 
-// get all WorkExp
-const getAllWorkExp = async () => {
-  const allWorkExp = await prisma.workExperince.findMany({
-    take: 4,
-  });
-  if (!allWorkExp || allWorkExp.length === 0) {
-    throw new AppError(StatusCodes.NOT_FOUND, 'Work experince not found');
-  }
+// get all WorkExp with pagination
+const getAllWorkExp = async (query: {
+  page?: number;
+  limit?: number;
+  search?: string;
+  orderBy?: 'asc' | 'desc';
+  orderField?: string;
+} = {}) => {
+  const page = query?.page || 1;
+  const limit = query?.limit || 10;
+  const skip = (page - 1) * limit;
 
-  const totalWorkExpCount = await prisma.workExperince.count();
+  const where: any = {
+    AND: [
+      query?.search && {
+        OR: [
+          { title: { contains: query.search, mode: 'insensitive' } },
+          { descreption: { contains: query.search, mode: 'insensitive' } },
+        ],
+      },
+    ].filter(Boolean),
+  };
+
+  const [allWorkExp, totalWorkExpCount] = await Promise.all([
+    prisma.workExperince.findMany({
+      skip,
+      take: limit,
+      where,
+      orderBy: query?.orderField
+        ? { [query.orderField]: query?.orderBy || 'desc' }
+        : { createdAt: 'desc' },
+    }),
+    prisma.workExperince.count({ where }),
+  ]);
+
+  if (allWorkExp.length === 0 && totalWorkExpCount === 0) {
+    throw new AppError(StatusCodes.NOT_FOUND, 'Work experiences not found');
+  }
 
   return {
     data: allWorkExp,
     total: totalWorkExpCount,
+    meta: {
+      page,
+      limit,
+      total: totalWorkExpCount,
+      totalPage: Math.ceil(totalWorkExpCount / limit),
+    },
   };
 };
 

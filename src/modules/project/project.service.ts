@@ -29,20 +29,53 @@ const getProject = async (id: number) => {
   return project;
 };
 
-// get all project
-const getAllProject = async () => {
-  const allProject = await prisma.project.findMany({
-    take: 4,
-  });
-  if (!allProject || allProject.length === 0) {
+// get all project with pagination
+const getAllProject = async (query?: {
+  page?: number;
+  limit?: number;
+  search?: string;
+  orderBy?: 'asc' | 'desc';
+  orderField?: string;
+}) => {
+  const page = query?.page || 1;
+  const limit = query?.limit || 10;
+  const skip = (page - 1) * limit;
+
+  const where: any = {
+    AND: [
+      query?.search && {
+        OR: [
+          { title: { contains: query.search, mode: 'insensitive' } },
+          { description: { contains: query.search, mode: 'insensitive' } },
+        ],
+      },
+    ].filter(Boolean),
+  };
+
+  const [allProject, allProjectCount] = await Promise.all([
+    prisma.project.findMany({
+      skip,
+      take: limit,
+      where,
+      orderBy: query?.orderField
+        ? { [query.orderField]: query?.orderBy || 'desc' }
+        : { createdAt: 'desc' },
+    }),
+    prisma.project.count({ where }),
+  ]);
+
+  if (allProject.length === 0 && allProjectCount === 0) {
     throw new AppError(StatusCodes.NOT_FOUND, 'Projects not found');
   }
 
-  const allProjectCount = await prisma.project.count();
-
   return {
     data: allProject,
-    total: allProjectCount,
+    meta: {
+      page,
+      limit,
+      total: allProjectCount,
+      totalPage: Math.ceil(allProjectCount / limit),
+    },
   };
 };
 
