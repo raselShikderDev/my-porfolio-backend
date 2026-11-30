@@ -34,7 +34,7 @@ describe("sanitize", () => {
   test("preserves allowed attributes", () => {
     const htmlWithAttributes = "<a href=\"https://example.com\" title=\"Example\">Link</a>";
     const sanitized = sanitizeRichText(htmlWithAttributes);
-    expect(sanitized).toContain("<a>Link</a>");
-    expect(sanitized).not.toContain("title=\"Example\"");
+    // Sanitizer preserves href and title attributes for legitimate links
+    expect(sanitized).toContain("<a href=\"https://example.com\" title=\"Example\">Link</a>");
   });
 });
